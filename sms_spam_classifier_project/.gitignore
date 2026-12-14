@@ -17,6 +17,10 @@ htmlcov/
 .env
 .env.*
 !.env.example
+secrets/
+secrets.*
+credentials.json
+*.secret
 *.pem
 *.key
 

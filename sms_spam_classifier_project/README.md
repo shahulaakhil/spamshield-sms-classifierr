@@ -1,29 +1,43 @@
-# SpamShield SMS Classifier
+# SpamShield SMS and Email Threat Analysis
 
-SpamShield is a single-service FastAPI application with an HTML, CSS, and vanilla JavaScript dashboard. It loads three existing scikit-learn pipelines, serves the frontend and API together, and reads dashboard metrics from the checked-in CSV reports. Application startup never trains or overwrites a model.
+SpamShield is a single-service FastAPI application with a responsive HTML, CSS, and vanilla JavaScript dashboard. It keeps the project's three trained SMS classifiers and checked-in evaluation reports, and adds transparent rule-based email indicators plus bounded, in-memory document uploads.
+
+## Features
+
+- Classify a single SMS using Linear SVM, Logistic Regression, or Multinomial Naive Bayes.
+- Review the supplied SMS evaluation metrics and dataset reports.
+- Analyze email text and EML files for explainable indicators such as urgency, credential requests, sender/Reply-To domain differences, URLs, risky attachment extensions, and reported SPF/DKIM/DMARC outcomes.
+- Upload up to ten TXT, CSV, XLSX, PDF, DOCX, and EML files together. CSV and XLSX users select the content column; rows are analyzed independently. Mixed batches return file and record errors alongside successful results.
+- View results, filter/search them, track in-session counts, and download CSV with spreadsheet formula protection.
+
+Email results are rule-based screening indicators. The SMS models have not been trained or validated as email phishing classifiers. Authentication values supplied in email headers are unverified claims. SpamShield does not visit URLs, perform DNS/reputation checks, execute or inspect attachment contents, or verify sender identity. Scanned PDF pages are not OCR processed.
+
+## Limits and privacy
+
+- 2,000 characters per SMS; 8 KB single-SMS request body; 64 KB email JSON request body.
+- 5 MB per file, 25 MB of combined file contents, and 10 files per request. The HTTP multipart body cap allows up to 1 MB of multipart overhead.
+- 500 records and 256 columns per table/text file; 100 PDF pages; 50,000 extracted email/document characters. Office archives have entry, expanded-size, and compression-ratio limits.
+- Uploads are parsed in memory, then closed. The app does not keep uploaded files or log message bodies. Results remain in the browser session only until cleared or the page is closed.
 
 ## Project contents
 
 ```text
-app.py                         FastAPI app and API endpoints
-render.yaml                    Render free web service configuration
-.python-version                Python runtime version
-requirements.txt               Pinned Python dependencies
+app.py                         FastAPI application and API endpoints
+src/email_analysis.py          Transparent email risk rules
+src/file_processing.py         Bounded file parsers
+models/*.joblib                Existing trained SMS pipelines
+reports/*.csv                  Existing evaluation and dataset reports
 templates/index.html           Dashboard markup
 static/style.css               Responsive light and dark themes
 static/script.js               Frontend behavior and charts
-models/*.joblib                Existing trained classifier pipelines
-reports/*.csv                  Checked-in metrics and dataset reports
-data/SMSSpamCollection         Source dataset for optional retraining
-src/train.py                   Optional model training script
-src/predict.py                 Command-line prediction utility
+static/csv-export.js           CSV export and formula escaping
+tests/                         API and CSV-export tests
+render.yaml                    Single Render web-service Blueprint
 ```
-
-The `.gitignore` intentionally does not exclude model files, report CSVs, frontend assets, or the dataset. These files must be committed so the deployed service can load its models and render the dashboard.
 
 ## Run locally
 
-Use Python 3.13.9 and run these commands from the project directory:
+Use Python 3.13.9 from the project directory:
 
 ```powershell
 python -m venv .venv
@@ -32,19 +46,41 @@ pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Visit `http://127.0.0.1:8000`. Interactive API documentation is at `/docs`; the health endpoint is `/health`.
+Visit `http://127.0.0.1:8000`. Interactive API docs are at `/docs`; health is at `/health`.
+
+## API
+
+- `GET /health`: service/model health.
+- `POST /predict`: JSON `{"message":"...", "model":"linear_svm"}`. Model ids: `linear_svm`, `logistic_regression`, `multinomial_naive_bayes`.
+- `POST /analyze-email`: JSON fields `sender`, `reply_to`, `subject`, `body`, `urls`, `attachment_names`, `authentication_results`, and `received_spf`.
+- `POST /inspect-files`: multipart fields `files` (repeated) and optional `mode` (`sms` or `email`); returns table columns and EML metadata without message bodies.
+- `POST /bulk-predict`: multipart fields `files` (repeated), `mode`, `model`, and `column_names` (one per file; blank for non-table files).
+- `GET /metrics` and `GET /api/metrics`: model evaluation metrics from `reports/model_comparison.csv`.
+- `GET /api/models`, `GET /api/dataset`, and `GET /api/confusion-matrices`: model availability and checked-in report data.
+
+Empty SMS text and invalid model/mode values are rejected. Oversized requests return HTTP 413. Individual file and record extraction errors are reported in the batch response so other files can still be analyzed.
+
+## Tests and checks
+
+Install the test client dependency and run from this directory:
+
+```powershell
+pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
+node tests/test_csv_export.cjs
+node tests/test_frontend.cjs
+node --check static/script.js
+```
+
+## Existing model evaluation
+
+The reports use the supplied stratified 80:20 train/test split (`random_state=42`), with spam as the positive class. Dashboard evaluation figures are read from checked-in CSV reports. They describe the SMS dataset only and do not measure email-analysis performance. The existing model artifacts were loaded with scikit-learn 1.7.2 and Joblib 1.5.2; those and numerical dependencies are pinned in `requirements.txt`. Application startup does not train or overwrite models. `src/train.py` is optional and will save artifacts if manually run.
 
 ## Deploy to Render
 
-1. Create a new, empty GitHub repository.
-2. Commit and push this project directory using the commands below.
-3. In Render, choose **New → Blueprint**, connect the GitHub repository, and apply the checked-in `render.yaml`.
-4. Render builds with `pip install -r requirements.txt`, then starts the service with `uvicorn app:app --host 0.0.0.0 --port $PORT`. The Blueprint uses the free web plan and checks `/health`.
-5. Open the `onrender.com` URL Render shows after its first deploy. The app does not require secrets or external services.
+`render.yaml` defines the existing single Python web service, installs `requirements.txt`, starts Uvicorn, and checks `/health`. To deploy, push this project directory to a GitHub repository, then in Render choose **New → Blueprint**, connect that repository, and apply the checked-in Blueprint. Render provides the service URL after deployment. No secrets or external services are required. Chart.js and the dashboard fonts load from public CDNs, so those visual assets need an internet connection.
 
-### Push this project to GitHub
-
-Run from this project directory. Replace `YOUR-USERNAME` and `YOUR-REPOSITORY` with the new GitHub repository details:
+To push to a new GitHub repository, run these commands from this project directory and replace the repository placeholders:
 
 ```powershell
 git init
@@ -55,27 +91,4 @@ git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
 git push -u origin main
 ```
 
-If you already initialized a repository, omit `git init`. If `origin` already exists, update it with `git remote set-url origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git` instead of adding it again.
-
-## Models and package compatibility
-
-The checked-in models were loaded locally with scikit-learn `1.7.2` and Joblib `1.5.2`; these versions and their NumPy/SciPy dependencies are pinned in `requirements.txt` to avoid unpickling with a different estimator implementation. Python `3.13.9` is pinned in `.python-version` and `render.yaml`. Do not run `src/train.py` as part of deployment; it intentionally saves new model artifacts when manually invoked.
-
-All three model files together are about 3.8 MB. The service starts one Uvicorn worker by default, loads models once per process, accepts at most 8 KB per prediction request, and limits message text to 2,000 characters. SMS contents are not written to application logs. Free instances have limited memory and can spin down when idle; the first request after idle may take longer. Check Render’s current [free plan details](https://render.com/docs/free) before relying on it for ongoing production use.
-
-## API
-
-- `GET /health` returns `200` when all three models loaded and `503` otherwise.
-- `POST /predict` accepts `{"message":"...", "model":"linear_svm"}`. Model ids are `linear_svm` (default), `logistic_regression`, and `multinomial_naive_bayes`.
-- `GET /api/models` reports each classifier’s availability.
-- `GET /api/metrics` reads accuracy, spam precision, spam recall, and spam F1 from `reports/model_comparison.csv`.
-- `GET /api/dataset` reads class counts from `reports/dataset_summary.csv`.
-- `GET /api/confusion-matrices` reads the supplied test-set counts from `reports/confusion_matrices.csv`.
-
-Empty messages and invalid model ids return HTTP 400. Text over 2,000 characters is rejected by request validation; request bodies larger than 8 KB return HTTP 413. Metrics and predictions do not return model confidence scores.
-
-## Existing evaluation
-
-Metrics use the supplied stratified 80:20 train-test split (`random_state=42`), with spam as the positive class. The report shows Linear SVM accuracy of 98.39% and spam F1 of 0.9384. Dashboard values are read from the checked-in reports rather than being fabricated in frontend code.
-
-Chart.js and the font families are fetched from public CDNs, so charts and custom fonts need an internet connection. The service and prediction API are served from the same Render origin. The dataset is an older English SMS collection; predictions are a screening aid, not proof that a message is fraudulent.
+If Git is already initialized, omit `git init`. If `origin` already exists, use `git remote set-url origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git`.
