@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1424">
+  <meta name="description" content="SpamShield SMS threat analysis dashboard">
+  <title>SpamShield — SMS threat analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="/static/script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="SpamShield home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span>Spam<span class="brand-light">Shield</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#analyzer">Analyzer</a><a class="nav-link" href="#performance">Performance</a><a class="nav-link" href="#dataset">Dataset</a></nav>
+    <div class="top-actions"><span class="system-status"><i></i> SYSTEM ONLINE</span><button class="theme-toggle" id="theme-toggle" aria-label="Switch color theme" title="Switch color theme"><svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg></button></div>
+  </header>
+  <main id="top">
+    <section class="hero" id="analyzer"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> MESSAGE INTELLIGENCE</div><h1>Know what’s<br>in your <span>inbox.</span></h1><p>Screen suspicious texts with machine learning. Analyze an SMS, compare classifiers, and see how the models performed.</p><div class="hero-note"><span class="shield-small">✓</span> Three classifiers · One clear answer</div></div>
+      <section class="analyzer-card" aria-labelledby="analyzer-title"><div class="card-heading"><div><div class="section-kicker">LIVE ANALYSIS</div><h2 id="analyzer-title">Message scanner</h2></div><span class="live-pill"><i></i> READY</span></div>
+        <form id="prediction-form"><label class="field-label" for="message">SMS MESSAGE <span>Paste a message to inspect</span></label><textarea id="message" maxlength="2000" placeholder="Example: Your package is waiting. Confirm delivery at..." required></textarea><div class="input-footer"><span id="character-count">0 / 2000</span><span>Text stays in this session</span></div>
+          <div class="form-row"><label class="field-label model-label" for="model">CLASSIFIER<select id="model" name="model"><option value="linear_svm">Linear SVM · Recommended</option><option value="logistic_regression">Logistic Regression</option><option value="multinomial_naive_bayes">Multinomial Naive Bayes</option></select></label></div>
+          <div id="error-message" class="error-message" role="alert" hidden></div>
+          <div class="button-row"><button id="analyze-button" class="primary-button" type="submit"><span class="button-text">Analyze message</span><span class="button-arrow">→</span><span class="spinner" aria-hidden="true"></span></button><button id="clear-button" class="clear-button" type="button">Clear</button></div>
+        </form>
+        <div id="result-card" class="result-card" role="status" aria-live="polite" hidden><div class="result-icon" id="result-icon"></div><div class="result-copy"><span id="result-label" class="result-label"></span><strong id="result-title"></strong><span id="result-model"></span></div><button id="dismiss-result" class="dismiss-button" aria-label="Dismiss result" type="button">×</button></div>
+        <div class="samples"><span class="samples-label">TRY A SAMPLE</span><button class="sample-button" type="button" data-sample="Congratulations! You have won a free prize. Call now to claim your reward!">Suspicious offer <span>↗</span></button><button class="sample-button" type="button" data-sample="Hey, are we still meeting for coffee tomorrow at 10? Let me know if you need to change the time.">Everyday message <span>↗</span></button></div>
+      </section>
+    </section>
+    <section class="section-block" id="performance"><div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> MODEL PERFORMANCE</div><h2>Measured on real messages.</h2><p>Evaluation results from the project’s held-out test set. Spam is the positive class.</p></div><div class="dataset-tag"><span class="tag-dot"></span> UCI SMS SPAM COLLECTION</div></div>
+      <div class="metric-grid" id="metric-grid" aria-live="polite"><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div></div>
+      <div class="chart-grid"><article class="chart-card wide-chart"><div class="chart-title"><div><h3>Classifier comparison</h3><p>Evaluation metrics by model</p></div><span class="chart-unit">SCORE (%)</span></div><div class="chart-wrap"><canvas id="comparison-chart" aria-label="Model performance comparison chart"></canvas></div></article><article class="chart-card"><div class="chart-title"><div><h3>Message distribution</h3><p>Dataset class balance</p></div><span class="chart-unit">5,574 TOTAL</span></div><div class="donut-wrap"><canvas id="distribution-chart" aria-label="Dataset class distribution chart"></canvas><div class="donut-center"><strong>5,574</strong><span>MESSAGES</span></div></div><div class="legend-row" id="distribution-legend"></div></article></div>
+      <article class="chart-card confusion-card"><div class="chart-title"><div><h3>Confusion matrix</h3><p>Correct and incorrect classifications on the test set</p></div><label class="compact-select-label" for="confusion-model">MODEL<select id="confusion-model"></select></label></div><div class="matrix-wrap" id="confusion-matrix"></div></article>
+      <div class="metric-table-wrap"><table class="metric-table"><caption>Complete evaluation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">SPAM PRECISION</th><th scope="col">SPAM RECALL</th><th scope="col">SPAM F1</th></tr></thead><tbody id="metrics-table"><tr><td colspan="5" class="table-loading">Loading report metrics…</td></tr></tbody></table></div>
+    </section>
+    <section class="trust-strip" id="dataset"><div class="trust-icon">⌁</div><div><strong>Built on a real benchmark.</strong><p>5,574 labelled SMS messages · Stratified 80/20 split · Fixed random seed (42)</p></div><a href="/api/metrics" target="_blank" rel="noreferrer">View API data <span>↗</span></a></section>
+  </main>
+  <footer><a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span>Spam<span class="brand-light">Shield</span></span></a><span>Machine learning provides an estimate, not a guarantee.</span><span>SMS THREAT ANALYSIS</span></footer>
+</body>
+</html>

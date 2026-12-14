@@ -1,0 +1,4 @@
+Model,True Ham,False Spam,Missed Spam,Detected Spam
+Multinomial Naive Bayes,966,0,38,111
+Logistic Regression,966,0,39,110
+Linear SVM,960,6,12,137

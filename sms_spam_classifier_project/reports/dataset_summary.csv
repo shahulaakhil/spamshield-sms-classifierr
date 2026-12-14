@@ -1,0 +1,3 @@
+Class,Messages,Percentage,Mean length (characters),Median length (characters)
+ham,4827,86.59849300322928,71.47192873420344,52.0
+spam,747,13.40150699677072,138.6760374832664,149.0
